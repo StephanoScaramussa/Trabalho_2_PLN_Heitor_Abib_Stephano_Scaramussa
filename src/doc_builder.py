@@ -363,10 +363,11 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_body_paragraph(
         doc,
         "As três divisões oficiais do conjunto (train, validation e test) foram consolidadas em um "
-        "arquivo único em formato CSV com codificação UTF-8 (data/raw/assin2.csv) e importadas no "
-        "notebook exploratório notebooks/ASSIN2_Dataset.ipynb com resolução portável de caminho "
-        "(diretório local, pasta data/raw e ambiente Google Colab). A análise exploratória inicial "
-        "confirmou a integridade completa dos registros (zero valores nulos) e os seguintes números:",
+        "arquivo único em formato CSV com codificação UTF-8 (assin2.csv), mantido na mesma pasta "
+        "dos notebooks e carregado diretamente em notebooks/N_gramas.ipynb com resolução portável "
+        "de caminho (mesma pasta do notebook, pasta notebooks/, pasta data/raw/ e ambiente Google "
+        "Colab). A inspeção inicial confirmou a integridade completa dos registros (zero valores "
+        "nulos) e os seguintes números:",
     )
     add_bullet_items(
         doc,
