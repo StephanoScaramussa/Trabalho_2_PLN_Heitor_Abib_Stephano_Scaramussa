@@ -70,7 +70,10 @@ torch.cuda.empty_cache()
 ```
 Se a fragmentação persistir, reinicie a sessão do Colab antes de avaliar o próximo modelo.
 
-## 5. Mapeamento de Arquivos em `/content`
+## 5. Mapeamento Portável de Arquivos (`/content`, `./` e `data/raw/`)
 
-- Padronize a resolução de caminhos para funcionar tanto no Colab (`/content/...`) quanto localmente (`data/raw/...`, `data/processed/...`), verificando `Path("/content/Decisoes-Anotadas-Para-Comparacao.xml")` com fallback para `Path("data/raw/Decisoes-Anotadas-Para-Comparacao.xml")`.
+- Padronize a resolução de caminhos nos notebooks para localizar os arquivos de corpus automaticamente em qualquer um dos três ambientes:
+  1. Pasta local junto ao notebook (`Path("./<arquivo>")`) — garante execução direta quando o usuário baixar a pasta final de entrega com notebooks, documentação e corpora juntos;
+  2. Estrutura do repositório (`Path("data/raw/<arquivo>")` ou `Path("../data/raw/<arquivo>")`);
+  3. Ambiente Google Colab (`Path("/content/<arquivo>")`).
 - Salve os resultados intermediários (JSON/CSV) e copie-os de volta para `data/processed/` no repositório antes do commit.
