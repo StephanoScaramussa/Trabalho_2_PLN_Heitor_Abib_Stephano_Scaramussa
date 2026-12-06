@@ -321,6 +321,7 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
             (2, "Estratégia e Evolução dos Prompts"),
             (2, "Análise Comparativa dos Resultados"),
             (1, "Conclusões e Descobertas"),
+            (1, "Referências"),
         ],
     )
 
@@ -356,7 +357,8 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         doc,
         "Para a construção do corpus de treino em Língua Portuguesa, foi selecionado o conjunto de dados "
         "ASSIN 2 (Avaliação de Similaridade Semântica e Inferência Textual — Real et al., 2020), "
-        "disponibilizado publicamente pelo núcleo NILC no Hugging Face (nilc-nlp/assin2). O dataset "
+        "disponibilizado publicamente pelo núcleo NILC no Hugging Face "
+        "(https://huggingface.co/datasets/nilc-nlp/assin2). O dataset "
         "reúne sentenças naturais e sintaticamente diretas em Português do Brasil, característica "
         "favorável para avaliar a qualidade estatística das previsões em modelos de N-gramas.",
     )
@@ -491,26 +493,72 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_subsection_heading(doc, "Ambiente Colab e Modelos Selecionados")
     add_body_paragraph(
         doc,
-        "[Seção preparada para descrever a configuração do ambiente GPU no Google Colab, o conjunto de "
-        "decisões judiciais anotadas (Decisoes-Anotadas-Para-Comparacao.xml) e a justificativa da "
-        "escolha dos modelos Instruct compatíveis com o Português.]",
-        italic=True,
+        "Os experimentos da Parte 2 foram estruturados no notebook notebooks/Parte2_Instruct_FewShot.ipynb "
+        "para execução em ambiente Google Colab com acelerador GPU T4 (15 GB de VRAM), utilizando "
+        "carregamento em precisão reduzida (float16) e liberação explícita de memória de vídeo "
+        "(coleta de lixo e torch.cuda.empty_cache()) entre a avaliação de cada modelo.",
+    )
+    add_body_paragraph(
+        doc,
+        "Como conjunto de avaliação, utilizou-se o arquivo final_anotado.txt produzido no Trabalho 1, "
+        "contendo 12 decisões judiciais anotadas com as cinco categorias exigidas: NUM-PROCESSO "
+        "(67 ocorrências), NOME-REU (139 ocorrências), PENA-DEFINITIVA-ANOS (18 ocorrências), "
+        "PENA-DEFINITIVA-MESES (13 ocorrências) e PENA-DEFINITIVA-DIAS (7 ocorrências). Como as "
+        "sentenças variam entre 7,8 mil e 51,9 mil caracteres, aplicou-se um recorte determinístico "
+        "sem vazamento de rótulos combinando o cabeçalho inicial (1.800 caracteres, onde constam "
+        "processo e réus) e o trecho final da dosimetria/dispositivo (3.800 caracteres, garantindo "
+        "100% de cobertura das penas definitivas anotadas) para respeitar a janela de contexto dos "
+        "modelos compactos.",
+    )
+    add_body_paragraph(
+        doc,
+        "Foram selecionados três modelos de linguagem do tipo Instruct de acesso aberto no Hugging Face, "
+        "cobrindo diferentes escalas de parâmetros (0,5B a 2,3B) e famílias arquiteturais:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Polygl0t/Tucano2-qwen-0.5B-Instruct (https://huggingface.co/Polygl0t/Tucano2-qwen-0.5B-Instruct): "
+            "modelo compacto (~0,5 bilhão de parâmetros) adaptado para a Língua Portuguesa, citado "
+            "como referência no enunciado.",
+            "unsloth/Llama-3.2-1B-Instruct (https://huggingface.co/unsloth/Llama-3.2-1B-Instruct): "
+            "modelo multilíngue da família Llama 3.2 (~1 bilhão de parâmetros) ajustado para "
+            "seguimento de instruções.",
+            "microsoft/Aion-1.0-Instruct-2.3B (https://huggingface.co/microsoft/Aion-1.0-Instruct-2.3B): "
+            "modelo Instruct de porte intermediário (~2,3 bilhões de parâmetros), permitindo avaliar "
+            "o ganho de capacidade de extração estruturada em comparação aos modelos menores.",
+        ],
     )
 
     add_subsection_heading(doc, "Estratégia e Evolução dos Prompts")
     add_body_paragraph(
         doc,
-        "[Seção preparada para registrar as versões iterativas dos prompts few-shot, as justificativas "
-        "das modificações realizadas e o impacto observado nas extrações de cada categoria jurídica.]",
-        italic=True,
+        "Para avaliar o impacto do refinamento de instruções na qualidade da extração via few-shot "
+        "learning (utilizando exemplos sintéticos para evitar vazamento com as decisões de teste), "
+        "foram elaboradas três versões progressivas de prompt com saída padronizada em JSON:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "v1_simples (1-shot básico): instrução curta solicitando as cinco entidades em JSON "
+            "acompanhada de um único exemplo de condenação.",
+            "v2_json_estrito (2-shot estruturado): impõe formato JSON estrito sem texto adicional, "
+            "define todas as chaves como listas de strings (usando lista vazia [] quando ausentes) "
+            "e inclui um exemplo de condenação e um exemplo de absolvição sem pena definitiva.",
+            "v3_juridico_detalhado (3-shot com regras de desambiguação): acrescenta diretrizes "
+            "explícitas de domínio penal para diferenciar pena definitiva de pena-base, pena "
+            "provisória e dias-multa, distinguir réus de vítimas e magistrados, e padronizar "
+            "valores de pena apenas em algarismos.",
+        ],
     )
 
     add_subsection_heading(doc, "Análise Comparativa dos Resultados")
     add_body_paragraph(
         doc,
-        "[Seção preparada para consolidar a análise quantitativa e qualitativa comparando os modelos "
-        "Instruct avaliados na extração das entidades NUM-PROCESSO, NOME-REU, PENA-DEFINITIVA-ANOS, "
-        "PENA-DEFINITIVA-MESES e PENA-DEFINITIVA-DIAS.]",
+        "[Seção preparada para registrar as métricas quantitativas (Taxa de JSON válido, Precisão, "
+        "Recall e F1-Score por entidade, Micro-F1 e Macro-F1) obtidas na execução dos três modelos "
+        "Instruct sobre as versões v1, v2 e v3 em GPU T4 no Google Colab, bem como a análise "
+        "comparativa da evolução das extrações.]",
         italic=True,
     )
 
@@ -519,8 +567,24 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_body_paragraph(
         doc,
         "[Seção reservada para a síntese comparativa das descobertas da Parte 1 e da Parte 2, "
-        "limitações identificadas e recomendações técnicas após a conclusão dos experimentos.]",
+        "limitações identificadas e recomendações técnicas após a conclusão dos experimentos em GPU.]",
         italic=True,
+    )
+
+    # Referências
+    add_section_heading(doc, "Referências")
+    add_bullet_items(
+        doc,
+        [
+            "REAL, Livy et al. ASSIN 2: Avaliação de Similaridade Semântica e Inferência Textual "
+            "(NILC/USP). Disponível em: https://huggingface.co/datasets/nilc-nlp/assin2.",
+            "POLYGL0T. Tucano2-qwen-0.5B-Instruct. Hugging Face Model Hub. Disponível em: "
+            "https://huggingface.co/Polygl0t/Tucano2-qwen-0.5B-Instruct.",
+            "UNSLOTH / META. Llama-3.2-1B-Instruct. Hugging Face Model Hub. Disponível em: "
+            "https://huggingface.co/unsloth/Llama-3.2-1B-Instruct.",
+            "MICROSOFT. Aion-1.0-Instruct-2.3B. Hugging Face Model Hub. Disponível em: "
+            "https://huggingface.co/microsoft/Aion-1.0-Instruct-2.3B.",
+        ],
     )
 
     doc.save(str(output_path))
