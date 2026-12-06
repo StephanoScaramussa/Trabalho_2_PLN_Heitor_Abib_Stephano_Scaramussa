@@ -1,0 +1,39 @@
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Ambientes virtuais e caches Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Checkpoints Jupyter
+.ipynb_checkpoints/
+
+# Pesos de modelos e caches do Hugging Face
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.gguf
+.cache/
+huggingface_cache/
+hf_cache/
+
+# Arquivos temporários do Microsoft Word
+~$*.docx
+*.tmp
+
+# Arquivos de entrega compactados e logs locais
+*.zip
+*.log
+logs/
+
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db

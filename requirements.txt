@@ -1,0 +1,16 @@
+# Parte 1 - Pré-processamento e Modelagem N-Gramas
+nltk
+
+# Parte 2 - Modelos Instruct (Hugging Face + GPU/Quantização)
+transformers
+accelerate
+bitsandbytes
+huggingface_hub
+
+# Parsing XML, análise de dados e métricas
+lxml
+pandas
+scikit-learn
+
+# Geração e atualização do relatório acadêmico
+python-docx
