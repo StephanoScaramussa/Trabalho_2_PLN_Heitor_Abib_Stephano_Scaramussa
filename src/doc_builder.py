@@ -384,36 +384,100 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     )
     add_body_paragraph(
         doc,
-        "[As decisões detalhadas de pré-processamento com NLTK — segmentação de sentenças, "
-        "tokenização, normalização e tratamento de vocabulário/hapax legomena — serão registradas "
-        "nesta subseção após a implementação do pipeline de treino em notebooks/N_gramas.ipynb.]",
-        italic=True,
+        "O pipeline de pré-processamento implementado em notebooks/N_gramas.ipynb utilizou a "
+        "biblioteca NLTK (recursos punkt e punkt_tab para Português) aliado a normalização lexical "
+        "voltada à predição da próxima palavra:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Segmentação de sentenças com nltk.sent_tokenize(..., language='portuguese'), gerando "
+            "6.508 sentenças segmentadas.",
+            "Tokenização com nltk.word_tokenize(..., language='portuguese'), conversão para "
+            "minúsculas e filtragem por expressão regular para manter apenas palavras válidas em "
+            "Português (preservando acentuação e hífens internos) e remover pontuações e números "
+            "isolados.",
+            "Adição dos marcadores de início (<s> <s>) e fim (</s>) de sentença, permitindo "
+            "computar trigramas desde o início da frase.",
+            "Divisão em 80% para treino (5.206 sentenças; 65.994 tokens incluindo marcadores) e "
+            "20% para teste (1.302 sentenças).",
+            "Tratamento de hapax legomena no treino: 649 palavras com ocorrência única foram "
+            "substituídas pelo token <DES>, resultando em um vocabulário final de |V| = 1.791 "
+            "tokens.",
+        ],
     )
 
     add_subsection_heading(doc, "Implementação e Backoff")
     add_body_paragraph(
         doc,
-        "[Seção preparada para detalhar a formulação do modelo de trigramas com suavização de Laplace, "
-        "a nova função de predição Top-3 e a regra de backoff para bigramas quando não houver "
-        "previsão no contexto de trigrama.]",
-        italic=True,
+        "Evoluindo o notebook construído em sala, o modelo contabiliza unigramas (1.791 distintos), "
+        "bigramas (9.535 distintos) e trigramas (19.085 distintos) no conjunto de treino, mantendo "
+        "dicionários auxiliares de palavras candidatas por contexto para consulta imediata.",
+    )
+    add_body_paragraph(
+        doc,
+        "As probabilidades condicionais utilizam suavização de Laplace (add-one smoothing), evitando "
+        "probabilidades nulas para sequências não observadas:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Bigrama: P(w2 | w1) = (C(w1, w2) + 1) / (C(w1) + |V|)",
+            "Trigrama: P(w3 | w1, w2) = (C(w1, w2, w3) + 1) / (C(w1, w2) + |V|)",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "A nova função de predição prever_proximas(contexto, top_k=3) normaliza a entrada, descarta "
+        "tokens especiais (<s>, </s> e <DES>) das candidatas e aplica o backoff em três etapas: "
+        "(1) havendo ao menos duas palavras de contexto e trigramas observados para (w1, w2), "
+        "ordena as candidatas pela probabilidade de trigrama e retorna até as 3 mais prováveis "
+        "separadas por ' | '; (2) não havendo previsão por trigrama (ou com apenas uma palavra de "
+        "contexto), recorre ao modelo de bigrama usando a última palavra; (3) se ainda assim não "
+        "houver previsão, retorna 'Não há previsão'.",
     )
 
     add_subsection_heading(doc, "Testes e Exemplos de Interação")
     add_body_paragraph(
         doc,
-        "A saída interativa do preditor seguirá o formato especificado no enunciado, apresentando as "
-        "três continuações mais prováveis separadas por barra vertical ou a indicação de ausência de "
-        "previsão:",
+        "Foram executados testes unitários cobrindo trigrama, backoff para bigrama e ausência de "
+        "previsão, além de uma avaliação quantitativa sobre as 1.302 sentenças de teste (9.729 "
+        "posições avaliadas a partir da terceira palavra de cada frase):",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Acurácia Top-1: 42,40% (4.125 acertos em 9.729 posições).",
+            "Acurácia Top-3: 60,35% (5.871 posições em que a palavra real apareceu entre as 3 sugestões).",
+            "Distribuição por origem: 89,95% atendidas por trigrama (8.751), 8,24% por backoff para "
+            "bigrama (802) e apenas 1,81% sem previsão (176), comprovando o ganho de cobertura "
+            "proporcionado pelo backoff.",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "Exemplo real de execução do loop interativo no formato especificado no enunciado "
+        "(acumulando o histórico das palavras digitadas até o comando '#'):",
     )
     add_example_block(
         doc,
         [
             "Digite palavras para predição (para finalizar, digite #):",
-            "palavra_contexto",
-            "candidata1 | candidata2 | candidata3",
-            "termo_inexistente",
+            "Um",
+            "homem | cachorro | menino",
+            "homem",
+            "está | e | de",
+            "está",
+            "tocando | cortando | andando",
+            "tocando",
+            "um | o | violão",
+            "astronauta",
             "Não há previsão",
+            "está",
+            "sendo | tocando | correndo",
+            "qwertyxyz",
+            "Não há previsão",
+            "#",
         ],
     )
 
