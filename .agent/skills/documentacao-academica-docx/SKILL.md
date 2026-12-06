@@ -31,10 +31,12 @@ Esta skill padroniza a construção e atualização do relatório final `docs/Do
   - `CENTRO DE CIÊNCIAS EXATAS, NATURAIS E DA SAÚDE – CCENS/UFES`
   - `Departamento de Computação`
   - Disciplina (`Tópicos Especiais em Informática II — COM11081`), Título do trabalho, Dupla e Data de entrega (`08/12/2026`).
-- **Tipografia e Hierarquia:**
+- **Sumário e Hierarquia de Títulos:**
+  - Incluir um **Sumário** (`add_table_of_contents`) antes da seção `Introdução e Objetivos`, espelhando todos os títulos de nível 1 e 2.
+  - **Não utilizar números em `Heading 1` (Título 1)** (nem prefixos numéricos órfãos em `Heading 2`).
   - Texto corrido: `Arial` 11 pt, preto, espaçamento após parágrafo (6 pt), entrelinha `1.15`.
-  - Títulos de seção (`Heading 1`): `Arial` 13 pt, negrito, preto, numeração sequencial (`1.`, `2.`, `3.`, `4.`).
-  - Subtítulos (`Heading 2`): `Arial` 11.5 pt, negrito, preto, numeração (`2.1`, `2.2`, etc.).
+  - Títulos de seção (`Heading 1`): `Arial` 13 pt, negrito, preto, sem numeração.
+  - Subtítulos (`Heading 2`): `Arial` 11.5 pt, negrito, preto, sem numeração.
   - Exemplos de interação/prompts (`add_example_block`): `Arial` 10 pt, preto, com recuo à esquerda (`1.0 cm`) e sem tabela.
 
 ## Validação Após Gerar

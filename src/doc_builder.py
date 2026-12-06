@@ -75,8 +75,18 @@ def _set_table_borders(table, border_hex: str = HEX_BORDER) -> None:
     tbl_pr.append(borders)
 
 
+def _enable_update_fields_on_open(doc: Document) -> None:
+    """Sinaliza ao Word para atualizar campos (como o Sumário) ao abrir o arquivo."""
+    settings = doc.settings.element
+    if settings.find(qn("w:updateFields")) is None:
+        update_fields = OxmlElement("w:updateFields")
+        update_fields.set(qn("w:val"), "true")
+        settings.append(update_fields)
+
+
 def _configure_base_styles(doc: Document) -> None:
     """Configura margens da página e garante Arial + texto preto nos estilos base."""
+    _enable_update_fields_on_open(doc)
     for section in doc.sections:
         section.top_margin = Cm(2.5)
         section.bottom_margin = Cm(2.5)
@@ -92,6 +102,59 @@ def _configure_base_styles(doc: Document) -> None:
         if style_name in doc.styles:
             style = doc.styles[style_name]
             _apply_arial_black(style, size_pt=size_pt)
+
+
+def add_table_of_contents(doc: Document, entries: Sequence[tuple[int, str]]) -> None:
+    """Adiciona um Sumário (campo TOC do Word + itens visíveis em Arial preto)."""
+    p_title = doc.add_paragraph()
+    p_title.paragraph_format.space_before = Pt(10)
+    p_title.paragraph_format.space_after = Pt(6)
+    p_title.paragraph_format.keep_with_next = True
+    r_title = p_title.add_run("Sumário")
+    _apply_arial_black(r_title, size_pt=13, bold=True)
+
+    if not entries:
+        return
+
+    for idx, (level, label) in enumerate(entries):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(3 if level == 1 else 2)
+        p.paragraph_format.line_spacing = 1.15
+        if level == 2:
+            p.paragraph_format.left_indent = Cm(0.75)
+
+        if idx == 0:
+            r_begin = p.add_run()
+            _apply_arial_black(r_begin, size_pt=10.5)
+            fld_begin = OxmlElement("w:fldChar")
+            fld_begin.set(qn("w:fldCharType"), "begin")
+            r_begin._r.append(fld_begin)
+
+            r_instr = p.add_run()
+            _apply_arial_black(r_instr, size_pt=10.5)
+            instr_text = OxmlElement("w:instrText")
+            instr_text.set(qn("xml:space"), "preserve")
+            instr_text.text = ' TOC \\o "1-2" \\h \\z \\u '
+            r_instr._r.append(instr_text)
+
+            r_sep = p.add_run()
+            _apply_arial_black(r_sep, size_pt=10.5)
+            fld_sep = OxmlElement("w:fldChar")
+            fld_sep.set(qn("w:fldCharType"), "separate")
+            r_sep._r.append(fld_sep)
+
+        r_entry = p.add_run(label)
+        _apply_arial_black(r_entry, size_pt=10.5, bold=(level == 1))
+
+        if idx == len(entries) - 1:
+            r_end = p.add_run()
+            _apply_arial_black(r_end, size_pt=10.5)
+            fld_end = OxmlElement("w:fldChar")
+            fld_end.set(qn("w:fldCharType"), "end")
+            r_end._r.append(fld_end)
+
+    p_spacer = doc.add_paragraph()
+    p_spacer.paragraph_format.space_after = Pt(8)
 
 
 def add_institutional_header(
@@ -244,8 +307,25 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         delivery_date="08/12/2026",
     )
 
-    # 1. Introdução e Objetivos
-    add_section_heading(doc, "1. Introdução e Objetivos")
+    # Sumário antes da Introdução
+    add_table_of_contents(
+        doc,
+        entries=[
+            (1, "Introdução e Objetivos"),
+            (1, "Parte 1 — Modelo de Trigramas com Suavização de Laplace"),
+            (2, "Corpus e Pré-processamento"),
+            (2, "Implementação e Backoff"),
+            (2, "Testes e Exemplos de Interação"),
+            (1, "Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning"),
+            (2, "Ambiente Colab e Modelos Selecionados"),
+            (2, "Estratégia e Evolução dos Prompts"),
+            (2, "Análise Comparativa dos Resultados"),
+            (1, "Conclusões e Descobertas"),
+        ],
+    )
+
+    # Introdução e Objetivos
+    add_section_heading(doc, "Introdução e Objetivos")
     add_body_paragraph(
         doc,
         "Este relatório documenta as etapas de desenvolvimento, experimentação e análise do Trabalho "
@@ -268,10 +348,10 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         ],
     )
 
-    # 2. Parte 1
-    add_section_heading(doc, "2. Parte 1 — Modelo de Trigramas com Suavização de Laplace")
+    # Parte 1
+    add_section_heading(doc, "Parte 1 — Modelo de Trigramas com Suavização de Laplace")
 
-    add_subsection_heading(doc, "2.1 Corpus e Pré-processamento")
+    add_subsection_heading(doc, "Corpus e Pré-processamento")
     add_body_paragraph(
         doc,
         "[Seção preparada para registro da escolha do corpus em Português, estatísticas de sentenças "
@@ -280,7 +360,7 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "2.2 Implementação e Backoff")
+    add_subsection_heading(doc, "Implementação e Backoff")
     add_body_paragraph(
         doc,
         "[Seção preparada para detalhar a formulação do modelo de trigramas com suavização de Laplace, "
@@ -289,7 +369,7 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "2.3 Testes e Exemplos de Interação")
+    add_subsection_heading(doc, "Testes e Exemplos de Interação")
     add_body_paragraph(
         doc,
         "A saída interativa do preditor seguirá o formato especificado no enunciado, apresentando as "
@@ -307,13 +387,13 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         ],
     )
 
-    # 3. Parte 2
+    # Parte 2
     add_section_heading(
         doc,
-        "3. Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning",
+        "Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning",
     )
 
-    add_subsection_heading(doc, "3.1 Ambiente Colab e Modelos Selecionados")
+    add_subsection_heading(doc, "Ambiente Colab e Modelos Selecionados")
     add_body_paragraph(
         doc,
         "[Seção preparada para descrever a configuração do ambiente GPU no Google Colab, o conjunto de "
@@ -322,7 +402,7 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "3.2 Estratégia e Evolução dos Prompts")
+    add_subsection_heading(doc, "Estratégia e Evolução dos Prompts")
     add_body_paragraph(
         doc,
         "[Seção preparada para registrar as versões iterativas dos prompts few-shot, as justificativas "
@@ -330,7 +410,7 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "3.3 Análise Comparativa dos Resultados")
+    add_subsection_heading(doc, "Análise Comparativa dos Resultados")
     add_body_paragraph(
         doc,
         "[Seção preparada para consolidar a análise quantitativa e qualitativa comparando os modelos "
@@ -339,8 +419,8 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    # 4. Conclusões e Descobertas
-    add_section_heading(doc, "4. Conclusões e Descobertas")
+    # Conclusões e Descobertas
+    add_section_heading(doc, "Conclusões e Descobertas")
     add_body_paragraph(
         doc,
         "[Seção reservada para a síntese comparativa das descobertas da Parte 1 e da Parte 2, "
