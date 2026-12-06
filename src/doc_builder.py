@@ -354,9 +354,39 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_subsection_heading(doc, "Corpus e Pré-processamento")
     add_body_paragraph(
         doc,
-        "[Seção preparada para registro da escolha do corpus em Português, estatísticas de sentenças "
-        "e tokens, e decisões de pré-processamento com NLTK (segmentação de sentenças, tokenização, "
-        "normalização e tratamento de vocabulário/hapax legomena).]",
+        "Para a construção do corpus de treino em Língua Portuguesa, foi selecionado o conjunto de dados "
+        "ASSIN 2 (Avaliação de Similaridade Semântica e Inferência Textual — Real et al., 2020), "
+        "disponibilizado publicamente pelo núcleo NILC no Hugging Face (nilc-nlp/assin2). O dataset "
+        "reúne sentenças naturais e sintaticamente diretas em Português do Brasil, característica "
+        "favorável para avaliar a qualidade estatística das previsões em modelos de N-gramas.",
+    )
+    add_body_paragraph(
+        doc,
+        "As três divisões oficiais do conjunto (train, validation e test) foram consolidadas em um "
+        "arquivo único em formato CSV com codificação UTF-8 (data/raw/assin2.csv) e importadas no "
+        "notebook exploratório notebooks/ASSIN2_Dataset.ipynb com resolução portável de caminho "
+        "(diretório local, pasta data/raw e ambiente Google Colab). A análise exploratória inicial "
+        "confirmou a integridade completa dos registros (zero valores nulos) e os seguintes números:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Volume total: 9.448 pares de sentenças distribuídos em treino (6.500 pares), validação "
+            "(500 pares) e teste (2.448 pares).",
+            "Atributos preservados: split, sentence_pair_id, premise, hypothesis, relatedness_score "
+            "(similaridade semântica contínua de 1,0 a 5,0, média global de 3,853), "
+            "entailment_judgment (0 ou 1) e entailment_label (NONE e ENTAILMENT, balanceados com "
+            "4.724 exemplos cada).",
+            "Estatísticas textuais das colunas premise e hypothesis: 18.896 ocorrências de sentenças "
+            "ao todo, correspondendo a 6.508 sentenças únicas e aproximadamente 62.716 palavras brutas "
+            "(considerando separação simples por espaços sobre as sentenças únicas).",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "[As decisões detalhadas de pré-processamento com NLTK — segmentação de sentenças, "
+        "tokenização, normalização e tratamento de vocabulário/hapax legomena — serão registradas "
+        "nesta subseção após a implementação do pipeline de treino em notebooks/N_gramas.ipynb.]",
         italic=True,
     )
 
