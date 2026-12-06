@@ -74,8 +74,9 @@ Utilização de Modelos de Linguagem Grandes (*LLMs*) do tipo **Instruct** compa
 2. **Selecionar Runtime com GPU T4 (Parte 2):**
    - No menu de runtime do Colab, selecione **T4 GPU** (`Runtime → Change runtime type → T4 GPU`).
    - Confirme o dispositivo disponível executando `!nvidia-smi`.
-3. **Subir / mapear os arquivos de dados para `/content`:**
-   - Envie o corpus de treino e `Decisoes-Anotadas-Para-Comparacao.xml` para `/content/` (ou monte o Google Drive / clone o repositório dentro de `/content/`).
+3. **Subir / mapear os arquivos de corpus:**
+   - Os notebooks localizam os arquivos de corpus automaticamente tanto no diretório local do notebook (`./`) quanto em `data/raw/` (estrutura do repositório) e `/content/` (Google Colab).
+   - No Colab, envie o corpus de treino da Parte 1 e `Decisoes-Anotadas-Para-Comparacao.xml` para `/content/` (ou monte o Google Drive / clone o repositório em `/content/`).
 4. **Configurar `HF_TOKEN` com segurança:**
    - **No Colab:** utilize **Colab Secrets** (ícone de chave na barra lateral) criando o segredo `HF_TOKEN` para autenticar modelos restritos como `google/gemma-3-4b-it`.
    - **Localmente:** copie `.env.example` para `.env` e preencha `HF_TOKEN=...` (o arquivo `.env` é ignorado pelo `.gitignore` e nunca deve ser versionado).
@@ -86,6 +87,9 @@ Utilização de Modelos de Linguagem Grandes (*LLMs*) do tipo **Instruct** compa
 
 - [ ] Parte 1 validada em `notebooks/N_gramas.ipynb` (corpus escolhido, NLTK, trigramas com Laplace, Top-3, backoff para bigrama).
 - [ ] Parte 2 validada em `notebooks/Parte2_Instruct_FewShot.ipynb` (pelo menos 2 modelos *Instruct* em Português, *few-shot learning*, comparação de prompts e métricas das 5 entidades).
-- [ ] Relatório `docs/Documentacao.docx` completo, revisado e atualizado com todas as análises e descobertas.
-- [ ] Pasta compactada em arquivo `.zip` nomeado com o **nome do aluno**, contendo os códigos Python/notebooks de testes e o relatório `Documentacao.docx`.
+- [ ] Relatório `docs/Documentacao.docx` completo, revisado (fonte Arial, texto preto, sem tabelas desnecessárias) e atualizado com todas as análises e descobertas.
+- [ ] Pasta final montada e compactada em arquivo `.zip` com o **nome do aluno**, contendo obrigatoriamente:
+  - `Documentacao.docx`
+  - Os arquivos de notebook (`N_gramas.ipynb` e `Parte2_Instruct_FewShot.ipynb`)
+  - Os arquivos de corpus adicionados ao trabalho (corpus da Parte 1 e `Decisoes-Anotadas-Para-Comparacao.xml`)
 - [ ] Envio do arquivo compactado para `juliana.campos@ufes.br` até **08/12/2026**.

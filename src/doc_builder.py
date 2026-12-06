@@ -2,7 +2,8 @@
 
 Este módulo centraliza a criação e formatação padronizada do relatório técnico
 do Trabalho Prático 2 da disciplina Tópicos Especiais em Informática II
-(COM11081 — CCENS/UFES).
+(COM11081 — CCENS/UFES), utilizando exclusivamente fonte Arial, texto em preto
+e estrutura limpa sem tabelas desnecessárias.
 """
 
 from __future__ import annotations
@@ -20,24 +21,33 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT_PATH = ROOT_DIR / "docs" / "Documentacao.docx"
 
-COLOR_PRIMARY = RGBColor(0x1B, 0x36, 0x5D)
-COLOR_SECONDARY = RGBColor(0x2C, 0x52, 0x82)
-COLOR_TEXT = RGBColor(0x1F, 0x29, 0x37)
-COLOR_MUTED = RGBColor(0x4B, 0x55, 0x63)
-
-HEX_PRIMARY = "1B365D"
-HEX_ZEBRA = "F3F6FA"
-HEX_BORDER = "CBD5E1"
-HEX_CODE_BG = "F4F6F8"
+FONT_NAME = "Arial"
+COLOR_BLACK = RGBColor(0x00, 0x00, 0x00)
+HEX_BORDER = "9CA3AF"
 
 
-def _set_cell_shading(cell, fill_hex: str) -> None:
-    """Aplica cor de preenchimento a uma célula de tabela."""
-    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    cell._tc.get_or_add_tcPr().append(shading)
+def _apply_arial_black(style_or_run, size_pt: float | None = None, bold: bool | None = None, italic: bool | None = None) -> None:
+    """Força fonte Arial e cor preta (#000000) em estilos ou runs."""
+    font = style_or_run.font
+    font.name = FONT_NAME
+    font.color.rgb = COLOR_BLACK
+    if size_pt is not None:
+        font.size = Pt(size_pt)
+    if bold is not None:
+        font.bold = bold
+    if italic is not None:
+        font.italic = italic
+
+    r_pr = style_or_run._element.get_or_add_rPr()
+    r_fonts = r_pr.find(qn("w:rFonts"))
+    if r_fonts is None:
+        r_fonts = OxmlElement("w:rFonts")
+        r_pr.insert(0, r_fonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        r_fonts.set(qn(attr), FONT_NAME)
 
 
-def _set_cell_margins(cell, top: int = 90, bottom: int = 90, left: int = 120, right: int = 120) -> None:
+def _set_cell_margins(cell, top: int = 80, bottom: int = 80, left: int = 120, right: int = 120) -> None:
     """Define margens internas (em twips) de uma célula de tabela."""
     tc_pr = cell._tc.get_or_add_tcPr()
     tc_mar = OxmlElement("w:tcMar")
@@ -50,7 +60,7 @@ def _set_cell_margins(cell, top: int = 90, bottom: int = 90, left: int = 120, ri
 
 
 def _set_table_borders(table, border_hex: str = HEX_BORDER) -> None:
-    """Aplica bordas finas padronizadas a uma tabela."""
+    """Aplica bordas simples em preto e branco para tabelas estritamente necessárias."""
     tbl_pr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
@@ -65,8 +75,18 @@ def _set_table_borders(table, border_hex: str = HEX_BORDER) -> None:
     tbl_pr.append(borders)
 
 
+def _enable_update_fields_on_open(doc: Document) -> None:
+    """Sinaliza ao Word para atualizar campos (como o Sumário) ao abrir o arquivo."""
+    settings = doc.settings.element
+    if settings.find(qn("w:updateFields")) is None:
+        update_fields = OxmlElement("w:updateFields")
+        update_fields.set(qn("w:val"), "true")
+        settings.append(update_fields)
+
+
 def _configure_base_styles(doc: Document) -> None:
-    """Configura margens da página, tipografia padrão e rodapé numérico."""
+    """Configura margens da página e garante Arial + texto preto nos estilos base."""
+    _enable_update_fields_on_open(doc)
     for section in doc.sections:
         section.top_margin = Cm(2.5)
         section.bottom_margin = Cm(2.5)
@@ -74,11 +94,67 @@ def _configure_base_styles(doc: Document) -> None:
         section.right_margin = Cm(2.5)
 
     normal = doc.styles["Normal"]
-    normal.font.name = "Calibri"
-    normal.font.size = Pt(11)
-    normal.font.color.rgb = COLOR_TEXT
+    _apply_arial_black(normal, size_pt=11)
     normal.paragraph_format.line_spacing = 1.15
     normal.paragraph_format.space_after = Pt(6)
+
+    for style_name, size_pt in (("Heading 1", 13), ("Heading 2", 11.5), ("List Bullet", 11)):
+        if style_name in doc.styles:
+            style = doc.styles[style_name]
+            _apply_arial_black(style, size_pt=size_pt)
+
+
+def add_table_of_contents(doc: Document, entries: Sequence[tuple[int, str]]) -> None:
+    """Adiciona um Sumário (campo TOC do Word + itens visíveis em Arial preto)."""
+    p_title = doc.add_paragraph()
+    p_title.paragraph_format.space_before = Pt(10)
+    p_title.paragraph_format.space_after = Pt(6)
+    p_title.paragraph_format.keep_with_next = True
+    r_title = p_title.add_run("Sumário")
+    _apply_arial_black(r_title, size_pt=13, bold=True)
+
+    if not entries:
+        return
+
+    for idx, (level, label) in enumerate(entries):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(3 if level == 1 else 2)
+        p.paragraph_format.line_spacing = 1.15
+        if level == 2:
+            p.paragraph_format.left_indent = Cm(0.75)
+
+        if idx == 0:
+            r_begin = p.add_run()
+            _apply_arial_black(r_begin, size_pt=10.5)
+            fld_begin = OxmlElement("w:fldChar")
+            fld_begin.set(qn("w:fldCharType"), "begin")
+            r_begin._r.append(fld_begin)
+
+            r_instr = p.add_run()
+            _apply_arial_black(r_instr, size_pt=10.5)
+            instr_text = OxmlElement("w:instrText")
+            instr_text.set(qn("xml:space"), "preserve")
+            instr_text.text = ' TOC \\o "1-2" \\h \\z \\u '
+            r_instr._r.append(instr_text)
+
+            r_sep = p.add_run()
+            _apply_arial_black(r_sep, size_pt=10.5)
+            fld_sep = OxmlElement("w:fldChar")
+            fld_sep.set(qn("w:fldCharType"), "separate")
+            r_sep._r.append(fld_sep)
+
+        r_entry = p.add_run(label)
+        _apply_arial_black(r_entry, size_pt=10.5, bold=(level == 1))
+
+        if idx == len(entries) - 1:
+            r_end = p.add_run()
+            _apply_arial_black(r_end, size_pt=10.5)
+            fld_end = OxmlElement("w:fldChar")
+            fld_end.set(qn("w:fldCharType"), "end")
+            r_end._r.append(fld_end)
+
+    p_spacer = doc.add_paragraph()
+    p_spacer.paragraph_format.space_after = Pt(8)
 
 
 def add_institutional_header(
@@ -88,123 +164,100 @@ def add_institutional_header(
     authors: Sequence[str],
     delivery_date: str,
 ) -> None:
-    """Adiciona o bloco de capa/cabeçalho institucional UFES/CCENS."""
+    """Adiciona o bloco de capa/cabeçalho institucional UFES/CCENS sem tabelas."""
     inst_lines = [
-        ("UNIVERSIDADE FEDERAL DO ESPÍRITO SANTO", True, 13, COLOR_PRIMARY),
-        ("CENTRO DE CIÊNCIAS EXATAS, NATURAIS E DA SAÚDE – CCENS / UFES", True, 11, COLOR_SECONDARY),
-        ("Departamento de Computação", False, 11, COLOR_MUTED),
+        ("UNIVERSIDADE FEDERAL DO ESPÍRITO SANTO", True, 12.5),
+        ("CENTRO DE CIÊNCIAS EXATAS, NATURAIS E DA SAÚDE – CCENS / UFES", True, 11),
+        ("Departamento de Computação", False, 11),
     ]
-    for text, bold, size_pt, color in inst_lines:
+    for text, bold, size_pt in inst_lines:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(2)
         run = p.add_run(text)
-        run.bold = bold
-        run.font.name = "Calibri"
-        run.font.size = Pt(size_pt)
-        run.font.color.rgb = color
+        _apply_arial_black(run, size_pt=size_pt, bold=bold)
 
     p_spacer = doc.add_paragraph()
-    p_spacer.paragraph_format.space_after = Pt(10)
+    p_spacer.paragraph_format.space_after = Pt(8)
 
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_title.paragraph_format.space_after = Pt(4)
     r_title = p_title.add_run(title)
-    r_title.bold = True
-    r_title.font.name = "Calibri"
-    r_title.font.size = Pt(16)
-    r_title.font.color.rgb = COLOR_PRIMARY
+    _apply_arial_black(r_title, size_pt=15, bold=True)
 
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sub.paragraph_format.space_after = Pt(14)
+    p_sub.paragraph_format.space_after = Pt(12)
     r_sub = p_sub.add_run(subtitle)
-    r_sub.italic = True
-    r_sub.font.name = "Calibri"
-    r_sub.font.size = Pt(11.5)
-    r_sub.font.color.rgb = COLOR_SECONDARY
+    _apply_arial_black(r_sub, size_pt=11, italic=True)
 
-    meta_table = doc.add_table(rows=3, cols=2)
-    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    _set_table_borders(meta_table)
-    meta_rows = [
-        ("Disciplina", "Tópicos Especiais em Informática II (COM11081)"),
-        ("Autores (Dupla)", " e ".join(authors)),
-        ("Data de Entrega", delivery_date),
+    meta_lines = [
+        ("Disciplina: ", "Tópicos Especiais em Informática II (COM11081)"),
+        ("Autores (Dupla): ", " e ".join(authors)),
+        ("Data de Entrega: ", delivery_date),
     ]
-    for idx, (label, value) in enumerate(meta_rows):
-        row = meta_table.rows[idx]
-        c0, c1 = row.cells[0], row.cells[1]
-        _set_cell_shading(c0, HEX_ZEBRA)
-        _set_cell_margins(c0)
-        _set_cell_margins(c1)
-
-        p0 = c0.paragraphs[0]
-        p0.paragraph_format.space_after = Pt(0)
-        r0 = p0.add_run(label)
-        r0.bold = True
-        r0.font.size = Pt(10)
-        r0.font.color.rgb = COLOR_PRIMARY
-
-        p1 = c1.paragraphs[0]
-        p1.paragraph_format.space_after = Pt(0)
-        r1 = p1.add_run(value)
-        r1.font.size = Pt(10)
-        r1.font.color.rgb = COLOR_TEXT
+    for label, value in meta_lines:
+        p_meta = doc.add_paragraph()
+        p_meta.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p_meta.paragraph_format.space_after = Pt(2)
+        r_label = p_meta.add_run(label)
+        _apply_arial_black(r_label, size_pt=10.5, bold=True)
+        r_val = p_meta.add_run(value)
+        _apply_arial_black(r_val, size_pt=10.5, bold=False)
 
     p_after = doc.add_paragraph()
     p_after.paragraph_format.space_after = Pt(8)
 
 
 def add_section_heading(doc: Document, text: str) -> None:
-    """Adiciona título de seção principal (nível 1)."""
+    """Adiciona título de seção principal (nível 1) em Arial preto."""
     heading = doc.add_heading(level=1)
     heading.paragraph_format.space_before = Pt(14)
     heading.paragraph_format.space_after = Pt(6)
     heading.paragraph_format.keep_with_next = True
     run = heading.add_run(text)
-    run.bold = True
-    run.font.name = "Calibri"
-    run.font.size = Pt(13.5)
-    run.font.color.rgb = COLOR_PRIMARY
+    _apply_arial_black(run, size_pt=13, bold=True)
 
 
 def add_subsection_heading(doc: Document, text: str) -> None:
-    """Adiciona subtítulo de subseção (nível 2)."""
+    """Adiciona subtítulo de subseção (nível 2) em Arial preto."""
     heading = doc.add_heading(level=2)
     heading.paragraph_format.space_before = Pt(10)
     heading.paragraph_format.space_after = Pt(4)
     heading.paragraph_format.keep_with_next = True
     run = heading.add_run(text)
-    run.bold = True
-    run.font.name = "Calibri"
-    run.font.size = Pt(11.5)
-    run.font.color.rgb = COLOR_SECONDARY
+    _apply_arial_black(run, size_pt=11.5, bold=True)
 
 
 def add_body_paragraph(doc: Document, text: str, italic: bool = False) -> None:
-    """Adiciona um parágrafo de corpo de texto padronizado."""
+    """Adiciona um parágrafo de corpo de texto padronizado em Arial preto."""
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(6)
     p.paragraph_format.line_spacing = 1.15
     run = p.add_run(text)
-    run.italic = italic
-    run.font.name = "Calibri"
-    run.font.size = Pt(11)
-    run.font.color.rgb = COLOR_MUTED if italic else COLOR_TEXT
+    _apply_arial_black(run, size_pt=11, italic=italic)
 
 
 def add_bullet_items(doc: Document, items: Iterable[str]) -> None:
-    """Adiciona uma lista com marcadores padronizada."""
+    """Adiciona uma lista com marcadores padronizada em Arial preto."""
     for item in items:
         p = doc.add_paragraph(style="List Bullet")
         p.paragraph_format.space_after = Pt(3)
         p.paragraph_format.line_spacing = 1.15
         run = p.add_run(item)
-        run.font.name = "Calibri"
-        run.font.size = Pt(10.5)
-        run.font.color.rgb = COLOR_TEXT
+        _apply_arial_black(run, size_pt=10.5)
+
+
+def add_example_block(doc: Document, lines: Sequence[str]) -> None:
+    """Adiciona bloco recuado de exemplo/interação em Arial preto sem tabela."""
+    for idx, line in enumerate(lines):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(1.0)
+        p.paragraph_format.line_spacing = 1.1
+        p.paragraph_format.space_after = Pt(6 if idx == len(lines) - 1 else 1.5)
+        run = p.add_run(line)
+        _apply_arial_black(run, size_pt=10)
 
 
 def add_styled_table(
@@ -212,7 +265,7 @@ def add_styled_table(
     headers: Sequence[str],
     rows: Sequence[Sequence[str]],
 ) -> None:
-    """Cria uma tabela acadêmica estilizada com cabeçalho escuro e linhas zebradas."""
+    """Cria tabela em preto e branco (Arial) apenas para métricas densas indispensáveis."""
     table = doc.add_table(rows=1 + len(rows), cols=len(headers))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     _set_table_borders(table)
@@ -220,50 +273,21 @@ def add_styled_table(
     hdr_cells = table.rows[0].cells
     for col_idx, header_text in enumerate(headers):
         cell = hdr_cells[col_idx]
-        _set_cell_shading(cell, HEX_PRIMARY)
         _set_cell_margins(cell)
         p = cell.paragraphs[0]
         p.paragraph_format.space_after = Pt(0)
         run = p.add_run(header_text)
-        run.bold = True
-        run.font.name = "Calibri"
-        run.font.size = Pt(9.5)
-        run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        _apply_arial_black(run, size_pt=9.5, bold=True)
 
     for row_idx, row_values in enumerate(rows):
         row_cells = table.rows[row_idx + 1].cells
-        bg_hex = HEX_ZEBRA if row_idx % 2 == 1 else "FFFFFF"
         for col_idx, val in enumerate(row_values):
             cell = row_cells[col_idx]
-            _set_cell_shading(cell, bg_hex)
             _set_cell_margins(cell)
             p = cell.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
             run = p.add_run(str(val))
-            run.font.name = "Calibri"
-            run.font.size = Pt(9.5)
-            run.font.color.rgb = COLOR_TEXT
-
-    p_after = doc.add_paragraph()
-    p_after.paragraph_format.space_after = Pt(6)
-
-
-def add_monospace_block(doc: Document, lines: Sequence[str]) -> None:
-    """Adiciona bloco em fonte monoespaçada para exemplos de interação e prompts."""
-    table = doc.add_table(rows=1, cols=1)
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    _set_table_borders(table)
-    cell = table.rows[0].cells[0]
-    _set_cell_shading(cell, HEX_CODE_BG)
-    _set_cell_margins(cell, top=110, bottom=110, left=150, right=150)
-
-    p = cell.paragraphs[0]
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.line_spacing = 1.1
-    run = p.add_run("\n".join(lines))
-    run.font.name = "Consolas"
-    run.font.size = Pt(9.5)
-    run.font.color.rgb = COLOR_TEXT
+            _apply_arial_black(run, size_pt=9.5, bold=False)
 
     p_after = doc.add_paragraph()
     p_after.paragraph_format.space_after = Pt(6)
@@ -283,8 +307,25 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         delivery_date="08/12/2026",
     )
 
-    # 1. Introdução e Objetivos
-    add_section_heading(doc, "1. Introdução e Objetivos")
+    # Sumário antes da Introdução
+    add_table_of_contents(
+        doc,
+        entries=[
+            (1, "Introdução e Objetivos"),
+            (1, "Parte 1 — Modelo de Trigramas com Suavização de Laplace"),
+            (2, "Corpus e Pré-processamento"),
+            (2, "Implementação e Backoff"),
+            (2, "Testes e Exemplos de Interação"),
+            (1, "Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning"),
+            (2, "Ambiente Colab e Modelos Selecionados"),
+            (2, "Estratégia e Evolução dos Prompts"),
+            (2, "Análise Comparativa dos Resultados"),
+            (1, "Conclusões e Descobertas"),
+        ],
+    )
+
+    # Introdução e Objetivos
+    add_section_heading(doc, "Introdução e Objetivos")
     add_body_paragraph(
         doc,
         "Este relatório documenta as etapas de desenvolvimento, experimentação e análise do Trabalho "
@@ -307,19 +348,49 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         ],
     )
 
-    # 2. Parte 1
-    add_section_heading(doc, "2. Parte 1 — Modelo de Trigramas com Suavização de Laplace")
+    # Parte 1
+    add_section_heading(doc, "Parte 1 — Modelo de Trigramas com Suavização de Laplace")
 
-    add_subsection_heading(doc, "2.1 Corpus e Pré-processamento")
+    add_subsection_heading(doc, "Corpus e Pré-processamento")
     add_body_paragraph(
         doc,
-        "[Seção preparada para registro da escolha do corpus em Português, estatísticas de sentenças "
-        "e tokens, e decisões de pré-processamento com NLTK (segmentação de sentenças, tokenização, "
-        "normalização e tratamento de vocabulário/hapax legomena).]",
+        "Para a construção do corpus de treino em Língua Portuguesa, foi selecionado o conjunto de dados "
+        "ASSIN 2 (Avaliação de Similaridade Semântica e Inferência Textual — Real et al., 2020), "
+        "disponibilizado publicamente pelo núcleo NILC no Hugging Face (nilc-nlp/assin2). O dataset "
+        "reúne sentenças naturais e sintaticamente diretas em Português do Brasil, característica "
+        "favorável para avaliar a qualidade estatística das previsões em modelos de N-gramas.",
+    )
+    add_body_paragraph(
+        doc,
+        "As três divisões oficiais do conjunto (train, validation e test) foram consolidadas em um "
+        "arquivo único em formato CSV com codificação UTF-8 (data/raw/assin2.csv) e importadas no "
+        "notebook exploratório notebooks/ASSIN2_Dataset.ipynb com resolução portável de caminho "
+        "(diretório local, pasta data/raw e ambiente Google Colab). A análise exploratória inicial "
+        "confirmou a integridade completa dos registros (zero valores nulos) e os seguintes números:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Volume total: 9.448 pares de sentenças distribuídos em treino (6.500 pares), validação "
+            "(500 pares) e teste (2.448 pares).",
+            "Atributos preservados: split, sentence_pair_id, premise, hypothesis, relatedness_score "
+            "(similaridade semântica contínua de 1,0 a 5,0, média global de 3,853), "
+            "entailment_judgment (0 ou 1) e entailment_label (NONE e ENTAILMENT, balanceados com "
+            "4.724 exemplos cada).",
+            "Estatísticas textuais das colunas premise e hypothesis: 18.896 ocorrências de sentenças "
+            "ao todo, correspondendo a 6.508 sentenças únicas e aproximadamente 62.716 palavras brutas "
+            "(considerando separação simples por espaços sobre as sentenças únicas).",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "[As decisões detalhadas de pré-processamento com NLTK — segmentação de sentenças, "
+        "tokenização, normalização e tratamento de vocabulário/hapax legomena — serão registradas "
+        "nesta subseção após a implementação do pipeline de treino em notebooks/N_gramas.ipynb.]",
         italic=True,
     )
 
-    add_subsection_heading(doc, "2.2 Implementação e Backoff")
+    add_subsection_heading(doc, "Implementação e Backoff")
     add_body_paragraph(
         doc,
         "[Seção preparada para detalhar a formulação do modelo de trigramas com suavização de Laplace, "
@@ -328,14 +399,14 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "2.3 Testes e Exemplos de Interação")
+    add_subsection_heading(doc, "Testes e Exemplos de Interação")
     add_body_paragraph(
         doc,
         "A saída interativa do preditor seguirá o formato especificado no enunciado, apresentando as "
         "três continuações mais prováveis separadas por barra vertical ou a indicação de ausência de "
         "previsão:",
     )
-    add_monospace_block(
+    add_example_block(
         doc,
         [
             "Digite palavras para predição (para finalizar, digite #):",
@@ -346,13 +417,13 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         ],
     )
 
-    # 3. Parte 2
+    # Parte 2
     add_section_heading(
         doc,
-        "3. Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning",
+        "Parte 2 — Extração de Entidades com Modelos Instruct e Few-Shot Learning",
     )
 
-    add_subsection_heading(doc, "3.1 Ambiente Colab e Modelos Selecionados")
+    add_subsection_heading(doc, "Ambiente Colab e Modelos Selecionados")
     add_body_paragraph(
         doc,
         "[Seção preparada para descrever a configuração do ambiente GPU no Google Colab, o conjunto de "
@@ -361,41 +432,25 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
         italic=True,
     )
 
-    add_subsection_heading(doc, "3.2 Estratégia e Evolução dos Prompts")
+    add_subsection_heading(doc, "Estratégia e Evolução dos Prompts")
     add_body_paragraph(
         doc,
-        "A tabela abaixo servirá para registrar sistematicamente as alterações realizadas entre versões "
-        "de prompts few-shot e o impacto qualitativo e quantitativo observado nas extrações:",
-    )
-    add_styled_table(
-        doc,
-        headers=["Versão", "Estratégia / Modificações no Prompt", "Exemplos Few-Shot", "Observações"],
-        rows=[
-            ["v1", "A preencher durante os experimentos da Parte 2", "-", "-"],
-            ["v2", "A preencher durante os experimentos da Parte 2", "-", "-"],
-        ],
+        "[Seção preparada para registrar as versões iterativas dos prompts few-shot, as justificativas "
+        "das modificações realizadas e o impacto observado nas extrações de cada categoria jurídica.]",
+        italic=True,
     )
 
-    add_subsection_heading(doc, "3.3 Análise Comparativa dos Resultados")
+    add_subsection_heading(doc, "Análise Comparativa dos Resultados")
     add_body_paragraph(
         doc,
-        "A tabela estruturada a seguir consolidará as métricas por categoria de entidade extraída para "
-        "os modelos avaliados:",
-    )
-    add_styled_table(
-        doc,
-        headers=["Entidade", "Modelo 1 (Melhor Prompt)", "Modelo 2 (Melhor Prompt)", "Análise"],
-        rows=[
-            ["NUM-PROCESSO", "-", "-", "A preencher"],
-            ["NOME-REU", "-", "-", "A preencher"],
-            ["PENA-DEFINITIVA-ANOS", "-", "-", "A preencher"],
-            ["PENA-DEFINITIVA-MESES", "-", "-", "A preencher"],
-            ["PENA-DEFINITIVA-DIAS", "-", "-", "A preencher"],
-        ],
+        "[Seção preparada para consolidar a análise quantitativa e qualitativa comparando os modelos "
+        "Instruct avaliados na extração das entidades NUM-PROCESSO, NOME-REU, PENA-DEFINITIVA-ANOS, "
+        "PENA-DEFINITIVA-MESES e PENA-DEFINITIVA-DIAS.]",
+        italic=True,
     )
 
-    # 4. Conclusões e Descobertas
-    add_section_heading(doc, "4. Conclusões e Descobertas")
+    # Conclusões e Descobertas
+    add_section_heading(doc, "Conclusões e Descobertas")
     add_body_paragraph(
         doc,
         "[Seção reservada para a síntese comparativa das descobertas da Parte 1 e da Parte 2, "
