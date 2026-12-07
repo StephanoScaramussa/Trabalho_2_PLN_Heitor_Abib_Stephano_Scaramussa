@@ -34,10 +34,12 @@ Siga este procedimento ao concluir qualquer unidade lógica de trabalho neste re
      - `chore:` configuração de repositório, dependências ou organização de arquivos
    - Exemplo: `feat: implementar modelo de trigramas com suavizacao de laplace e backoff`
 
-4. **Executar Commit e Push:**
-   - Adicione os arquivos desejados: `git add -A` (após validar `git status`).
+4. **Executar Commit (com Título + Breve Descrição) e Push:**
+   - Ative também as diretrizes da skill `conventional-commits`.
+   - Adicione os arquivos desejados: `git add <arquivos>` (após validar `git status`).
    - Revise o stage: `git status --short`.
-   - Crie o commit: `git commit -m "<tipo>: <descrição clara em português>"`.
+   - Crie o commit sempre com **título** e **breve descrição no corpo**:
+     `git commit -m "<tipo>(<escopo>): <título conciso>" -m "- <breve descrição do que mudou e por quê>"`
    - Envie para o remoto: `git push`.
 
 5. **Validação:**
