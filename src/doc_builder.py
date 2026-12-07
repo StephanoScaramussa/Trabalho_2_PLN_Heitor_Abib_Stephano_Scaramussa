@@ -493,27 +493,50 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_subsection_heading(doc, "Ambiente Colab e Modelos Selecionados")
     add_body_paragraph(
         doc,
-        "Os experimentos da Parte 2 foram estruturados no notebook notebooks/Parte2_Instruct_FewShot.ipynb "
-        "para execução em ambiente Google Colab com acelerador GPU T4 (15 GB de VRAM), utilizando "
-        "carregamento em precisão reduzida (float16) e liberação explícita de memória de vídeo "
-        "(coleta de lixo e torch.cuda.empty_cache()) entre a avaliação de cada modelo.",
+        "Os experimentos da Parte 2 foram conduzidos no notebook notebooks/Parte2_Instruct_FewShot.ipynb "
+        "em ambiente Google Colab com acelerador GPU Tesla T4 (15 GB de VRAM), decodificação "
+        "determinística (do_sample=False) e liberação explícita de memória de vídeo "
+        "(gc.collect() e torch.cuda.empty_cache()) entre a avaliação de cada modelo.",
     )
     add_body_paragraph(
         doc,
-        "Como conjunto de avaliação, utilizou-se o arquivo final_anotado.txt produzido no Trabalho 1, "
-        "contendo 12 decisões judiciais anotadas com as cinco categorias exigidas: NUM-PROCESSO "
-        "(67 ocorrências), NOME-REU (139 ocorrências), PENA-DEFINITIVA-ANOS (18 ocorrências), "
-        "PENA-DEFINITIVA-MESES (13 ocorrências) e PENA-DEFINITIVA-DIAS (7 ocorrências). Como as "
-        "sentenças variam entre 7,8 mil e 51,9 mil caracteres, aplicou-se um recorte determinístico "
-        "sem vazamento de rótulos combinando o cabeçalho inicial (1.800 caracteres, onde constam "
-        "processo e réus) e o trecho final da dosimetria/dispositivo (3.800 caracteres, garantindo "
-        "100% de cobertura das penas definitivas anotadas) para respeitar a janela de contexto dos "
-        "modelos compactos.",
+        "Como base de avaliação utilizou-se o arquivo final_anotado.txt oriundo do Trabalho 1, "
+        "composto por 12 decisões judiciais criminais do TJSP anotadas nas cinco categorias-alvo: "
+        "NUM-PROCESSO (67 marcações brutas), NOME-REU (139 marcações), PENA-DEFINITIVA-ANOS "
+        "(18 marcações), PENA-DEFINITIVA-MESES (13 marcações) e PENA-DEFINITIVA-DIAS (7 marcações). "
+        "Como os textos integrais variam de 7,8 mil a 51,9 mil caracteres, aplicou-se um recorte "
+        "determinístico sem vazamento de rótulos unindo o cabeçalho inicial (1.400 caracteres, onde "
+        "figuram número do processo e qualificação dos réus) e o trecho final da dosimetria e "
+        "dispositivo (3.500 caracteres, preservando 100% das penas definitivas anotadas).",
     )
     add_body_paragraph(
         doc,
-        "Foram selecionados três modelos de linguagem do tipo Instruct de acesso aberto no Hugging Face, "
-        "cobrindo diferentes escalas de parâmetros (0,5B a 2,3B) e famílias arquiteturais:",
+        "A inspeção detalhada do arquivo final_anotado.txt revelou ainda anomalias importantes "
+        "herdadas da extração por expressões regulares do Trabalho 1, cujo tratamento no avaliador "
+        "foi essencial para medir com justiça a capacidade semântica dos LLMs:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Ruídos em NOME-REU: havia termos não pessoais anotados como réu ('Maconha' na "
+            "Decisão 05, 'Também' na Decisão 06 e 'Superior Tribunal de Justiça' na Decisão 09), "
+            "além de policiais militares testemunhas anotados por engano na Decisão 12, nomes "
+            "truncados ('GUSTAVO ANTÔNIO PEREIRA DA') e grafias divergentes do mesmo acusado "
+            "('RODRIGUES' vs. 'RODRIGES'; 'MAGALHÃES' vs. 'MAGLHÃES'). O avaliador agrupou "
+            "variantes e substrings por pessoa e descartou ruídos não pessoais.",
+            "Citações jurisprudenciais em NUM-PROCESSO: diversas sentenças traziam até 11 números "
+            "de processos anotados no meio da fundamentação referentes a acórdãos citados como "
+            "jurisprudência. Separou-se o número principal do processo julgado (extraído do "
+            "cabeçalho) dos processos secundários citados, evitando falsos negativos artificiais.",
+            "Padronização numérica das penas: valores por extenso ('(dez)', 'seis') e com zero à "
+            "esquerda ('04') foram convertidos para algarismos canônicos ('10', '6', '4'), enquanto "
+            "respostas '0' em meses ou dias foram tratadas como ausência de entidade ([]).",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "Foram avaliados três modelos Instruct abertos do Hugging Face, abrangendo distintas "
+        "escalas de parâmetros (0,5B a 2,3B) e arquiteturas:",
     )
     add_bullet_items(
         doc,
@@ -555,20 +578,139 @@ def build_document(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
     add_subsection_heading(doc, "Análise Comparativa dos Resultados")
     add_body_paragraph(
         doc,
-        "[Seção preparada para registrar as métricas quantitativas (Taxa de JSON válido, Precisão, "
-        "Recall e F1-Score por entidade, Micro-F1 e Macro-F1) obtidas na execução dos três modelos "
-        "Instruct sobre as versões v1, v2 e v3 em GPU T4 no Google Colab, bem como a análise "
-        "comparativa da evolução das extrações.]",
-        italic=True,
+        "A bateria experimental completa avaliou as 9 combinações (3 modelos x 3 versões de prompt) "
+        "sobre as 12 decisões judiciais na GPU T4. Para consolidar de forma objetiva a comparação "
+        "quantitativa entre modelos, prompts e categorias, apresenta-se a seguir o resumo das "
+        "métricas obtidas (F1 por entidade, Micro-F1, Macro-F1, taxa de JSON válido e tempo):",
+    )
+    add_styled_table(
+        doc,
+        headers=[
+            "Modelo",
+            "Prompt",
+            "JSON",
+            "Micro-F1",
+            "Macro-F1",
+            "Proc.",
+            "Réu",
+            "Anos",
+            "Meses",
+            "Dias",
+            "Tempo",
+        ],
+        rows=[
+            ["Tucano2-0.5B", "v1_simples", "8,3%", "0,0385", "0,0200", "0,000", "0,100", "0,000", "0,000", "0,000", "47,0s"],
+            ["Tucano2-0.5B", "v2_json_estrito", "16,7%", "0,0385", "0,0308", "0,154", "0,000", "0,000", "0,000", "0,000", "54,4s"],
+            ["Tucano2-0.5B", "v3_juridico", "83,3%", "0,5806", "0,5417", "0,667", "0,588", "0,632", "0,600", "0,222", "53,6s"],
+            ["Llama-3.2-1B", "v1_simples", "58,3%", "0,2558", "0,2421", "0,316", "0,231", "0,235", "0,429", "0,000", "22,9s"],
+            ["Llama-3.2-1B", "v2_json_estrito", "91,7%", "0,5913", "0,5501", "0,957", "0,710", "0,539", "0,421", "0,125", "25,6s"],
+            ["Llama-3.2-1B", "v3_juridico", "33,3%", "0,3944", "0,3259", "0,500", "0,480", "0,286", "0,364", "0,000", "24,2s"],
+            ["Aion-1.0-2.3B", "v1_simples", "0,0%", "0,0000", "0,0000", "0,000", "0,000", "0,000", "0,000", "0,000", "135,6s"],
+            ["Aion-1.0-2.3B", "v2_json_estrito", "0,0%", "0,0000", "0,0000", "0,000", "0,000", "0,000", "0,000", "0,000", "135,2s"],
+            ["Aion-1.0-2.3B", "v3_juridico", "0,0%", "0,0000", "0,0000", "0,000", "0,000", "0,000", "0,000", "0,000", "146,7s"],
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "A análise detalhada da evolução das extrações por modelo e por versão de prompt evidencia "
+        "comportamentos distintos e complementares:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Evolução expressiva no Polygl0t/Tucano2-qwen-0.5B-Instruct (v1/v2 -> v3): por possuir "
+            "apenas 0,5 bilhão de parâmetros, o modelo apresentou baixa aderência estrutural em "
+            "v1_simples (JSON válido em 8,3% das decisões; Micro-F1 = 0,0385) e v2_json_estrito "
+            "(16,7%; Micro-F1 = 0,0385), gerando frequentemente sub-objetos aninhados arbitrários "
+            "(como {'Nome': ...}) e chaves extras que truncavam o fechamento do JSON. Ao passar "
+            "para v3_juridico_detalhado (3-shot com regras numeradas explícitas), a taxa de JSON "
+            "válido saltou para 83,3% (10/12 decisões) e o Micro-F1 subiu mais de 15 vezes, "
+            "atingindo 0,5806 (Macro-F1 = 0,5417), com destaque para a extração equilibrada das "
+            "penas definitivas em anos (F1 = 0,6316) e meses (F1 = 0,6000, com 100% de precisão) e "
+            "o melhor F1 geral em dias (0,2222).",
+            "Pico em v2 e efeito de over-refusal em v3 no unsloth/Llama-3.2-1B-Instruct: o modelo "
+            "de 1B obteve o melhor resultado global do estudo em v2_json_estrito (Micro-F1 = 0,5913; "
+            "Macro-F1 = 0,5501; JSON válido = 91,7%; menor tempo de inferência, ~25,6s), alcançando "
+            "F1 = 0,9565 em NUM-PROCESSO (11 de 12 processos extraídos com 100% de precisão) e "
+            "F1 = 0,7097 em NOME-REU (precisão de 91,7%). Em v1_simples (Micro-F1 = 0,2558), parte "
+            "dos erros decorreu da cópia literal dos valores do único exemplo fornecido "
+            "('JOÃO PAULO FERREIRA DA SILVA') e de recusas de privacidade. Já em v3_juridico_detalhado, "
+            "o desempenho recuou para Micro-F1 = 0,3944 (JSON válido = 33,3%): a combinação de um "
+            "prompt mais longo com diretrizes penais explícitas acionou falsos positivos das travas "
+            "de segurança do modelo ('Não posso fornecer informações ou orientações sobre atividades "
+            "ilegais') e interpretações literais equivocadas ('Não há um JSON na sentença').",
+            "Instabilidade arquitetural do microsoft/Aion-1.0-Instruct-2.3B na GPU T4: apesar de ser "
+            "o maior modelo testado (2,3B parâmetros), o Aion apresentou colapso de decodificação "
+            "nas três versões de prompt (0,0% de JSON válido, consumindo entre 135,2s e 146,7s por "
+            "bateria), emitindo sequências repetitivas degeneradas ('You\\'ller h2 in a a a...' e "
+            "'away away to many...'). Esse resultado evidencia incompatibilidades práticas de sua "
+            "implementação customizada de atenção híbrida (modeling_aion_instruct.py, concebida "
+            "nativamente em bfloat16) quando executada em GPUs de arquitetura Turing (Tesla T4, sem "
+            "suporte nativo em hardware a bfloat16) diante de contextos longos em Português jurídico.",
+            "Desempenho por categoria de entidade: NUM-PROCESSO (até 0,9565 de F1) e NOME-REU "
+            "(até 0,7097 de F1) foram as entidades extraídas com maior confiabilidade. Em "
+            "contrapartida, PENA-DEFINITIVA-DIAS foi a categoria mais difícil para todos os modelos "
+            "(máximo de 0,2222 no Tucano2 v3 e 0,1250 no Llama v2), devido à raridade de penas "
+            "fracionadas em dias no corpus e à confusão recorrente dos modelos compactos com a "
+            "sanção pecuniária de dias-multa (como '580 dias-multa' e '333 dias-multa').",
+        ],
+    )
+    add_body_paragraph(
+        doc,
+        "Abaixo ilustra-se uma extração real bem-sucedida obtida na Decisão 04 com o modelo "
+        "Polygl0t/Tucano2-qwen-0.5B-Instruct sob o prompt v3_juridico_detalhado, capturando com "
+        "exatidão todas as cinco categorias:",
+    )
+    add_example_block(
+        doc,
+        [
+            '{"NUM-PROCESSO": ["1501632-27.2021.8.26.0559"],',
+            ' "NOME-REU": ["GUSTAVO ANTONIO PEREIRA DA SILVA"],',
+            ' "PENA-DEFINITIVA-ANOS": ["4"],',
+            ' "PENA-DEFINITIVA-MESES": ["1"],',
+            ' "PENA-DEFINITIVA-DIAS": ["23"]}',
+        ],
     )
 
     # Conclusões e Descobertas
     add_section_heading(doc, "Conclusões e Descobertas")
     add_body_paragraph(
         doc,
-        "[Seção reservada para a síntese comparativa das descobertas da Parte 1 e da Parte 2, "
-        "limitações identificadas e recomendações técnicas após a conclusão dos experimentos em GPU.]",
-        italic=True,
+        "A realização das duas partes deste trabalho permitiu contrastar métodos probabilísticos "
+        "clássicos e modelos generativos modernos baseados em instruções sobre problemas reais da "
+        "Língua Portuguesa, conduzindo às seguintes conclusões e descobertas principais:",
+    )
+    add_bullet_items(
+        doc,
+        [
+            "Efetividade do backoff e pré-processamento em N-gramas (Parte 1): sobre as 6.508 "
+            "sentenças únicas do corpus ASSIN 2, a normalização lexical aliada ao modelo de "
+            "trigramas com suavização de Laplace alcançou 42,40% de acurácia Top-1 e 60,35% de "
+            "acurácia Top-3 no conjunto de teste. O backoff para bigramas atendeu 8,24% dos "
+            "contextos não cobertos por trigramas, reduzindo a ausência de previsão a apenas 1,81%.",
+            "Sensibilidade não linear à engenharia de prompts (Parte 2): a evolução de prompts não "
+            "afeta todos os modelos da mesma maneira. Enquanto o modelo em Português Tucano2-0.5B "
+            "dependia criticamente de 3 exemplos e regras detalhadas (v3) para saltar de 0,0385 "
+            "para 0,5806 de Micro-F1, o modelo multilíngue Llama-3.2-1B atingiu seu ápice em um "
+            "prompt enxuto de 2 exemplos (v2, Micro-F1 = 0,5913) e sofreu degradação em v3 por "
+            "acionamento indevido de filtros de segurança (safety over-refusal) diante de textos "
+            "criminais extensos.",
+            "Especialização linguística vs. escala de parâmetros: o Tucano2-qwen-0.5B-Instruct, "
+            "mesmo com metade dos parâmetros do Llama-3.2-1B, igualou praticamente o Micro-F1 global "
+            "(0,5806 vs. 0,5913) e superou o modelo de 1B na extração das penas definitivas em anos, "
+            "meses e dias quando bem orientado por few-shot learning. Por outro lado, o colapso do "
+            "Aion-1.0-Instruct-2.3B na GPU T4 demonstrou que maior porte nominal não se traduz em "
+            "melhor extração quando há incompatibilidade de precisão numérica (bfloat16 em hardware "
+            "Turing) e código de arquitetura customizado.",
+            "Complementaridade entre LLMs e expressões regulares no domínio jurídico: o confronto "
+            "com o arquivo anotado do Trabalho 1 revelou que regras léxicas rígidas haviam rotulado "
+            "indevidamente palavras comuns ('Maconha', 'Também'), órgãos ('Superior Tribunal de "
+            "Justiça'), testemunhas policiais e dezenas de processos citados apenas como "
+            "jurisprudência. Os modelos Instruct distinguiram muito melhor o réu e o processo "
+            "principal pelo contexto semântico (95,7% de F1 no Llama v2), mas ainda confundiram "
+            "dias-multa com dias de reclusão — mostrando que pipelines híbridos (LLM + validação "
+            "pós-processamento de domínio) oferecem o caminho mais robusto para aplicações jurídicas.",
+        ],
     )
 
     # Referências
