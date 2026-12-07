@@ -1,0 +1,148 @@
+{
+  "resumo": [
+    {
+      "modelo": "Polygl0t/Tucano2-qwen-0.5B-Instruct",
+      "prompt": "v1_simples",
+      "tempo_seg": 47.0,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.0833,
+      "micro_f1": 0.0385,
+      "macro_f1": 0.02,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 12},
+        "NOME-REU": {"precision": 1.0, "recall": 0.0526, "f1": 0.1, "tp": 1, "fp": 0, "fn": 18},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 10},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 7},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 3}
+      }
+    },
+    {
+      "modelo": "Polygl0t/Tucano2-qwen-0.5B-Instruct",
+      "prompt": "v2_json_estrito",
+      "tempo_seg": 54.4,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.1667,
+      "micro_f1": 0.0385,
+      "macro_f1": 0.0308,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 1.0, "recall": 0.0833, "f1": 0.1538, "tp": 1, "fp": 0, "fn": 11},
+        "NOME-REU": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 19},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 10},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 7},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 3}
+      }
+    },
+    {
+      "modelo": "Polygl0t/Tucano2-qwen-0.5B-Instruct",
+      "prompt": "v3_juridico_detalhado",
+      "tempo_seg": 53.6,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.8333,
+      "micro_f1": 0.5806,
+      "macro_f1": 0.5417,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.7778, "recall": 0.5833, "f1": 0.6667, "tp": 7, "fp": 2, "fn": 5},
+        "NOME-REU": {"precision": 0.6667, "recall": 0.5263, "f1": 0.5882, "tp": 10, "fp": 5, "fn": 9},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.6667, "recall": 0.6, "f1": 0.6316, "tp": 6, "fp": 3, "fn": 4},
+        "PENA-DEFINITIVA-MESES": {"precision": 1.0, "recall": 0.4286, "f1": 0.6, "tp": 3, "fp": 0, "fn": 4},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.1667, "recall": 0.3333, "f1": 0.2222, "tp": 1, "fp": 5, "fn": 2}
+      }
+    },
+    {
+      "modelo": "unsloth/Llama-3.2-1B-Instruct",
+      "prompt": "v1_simples",
+      "tempo_seg": 22.9,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.5833,
+      "micro_f1": 0.2558,
+      "macro_f1": 0.2421,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.4286, "recall": 0.25, "f1": 0.3158, "tp": 3, "fp": 4, "fn": 9},
+        "NOME-REU": {"precision": 0.4286, "recall": 0.1579, "f1": 0.2308, "tp": 3, "fp": 4, "fn": 16},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.2857, "recall": 0.2, "f1": 0.2353, "tp": 2, "fp": 5, "fn": 8},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.4286, "recall": 0.4286, "f1": 0.4286, "tp": 3, "fp": 4, "fn": 4},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 7, "fn": 3}
+      }
+    },
+    {
+      "modelo": "unsloth/Llama-3.2-1B-Instruct",
+      "prompt": "v2_json_estrito",
+      "tempo_seg": 25.6,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.9167,
+      "micro_f1": 0.5913,
+      "macro_f1": 0.5501,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 1.0, "recall": 0.9167, "f1": 0.9565, "tp": 11, "fp": 0, "fn": 1},
+        "NOME-REU": {"precision": 0.9167, "recall": 0.5789, "f1": 0.7097, "tp": 11, "fp": 1, "fn": 8},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.4375, "recall": 0.7, "f1": 0.5385, "tp": 7, "fp": 9, "fn": 3},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.3333, "recall": 0.5714, "f1": 0.4211, "tp": 4, "fp": 8, "fn": 3},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0769, "recall": 0.3333, "f1": 0.125, "tp": 1, "fp": 12, "fn": 2}
+      }
+    },
+    {
+      "modelo": "unsloth/Llama-3.2-1B-Instruct",
+      "prompt": "v3_juridico_detalhado",
+      "tempo_seg": 24.2,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.3333,
+      "micro_f1": 0.3944,
+      "macro_f1": 0.3259,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 1.0, "recall": 0.3333, "f1": 0.5, "tp": 4, "fp": 0, "fn": 8},
+        "NOME-REU": {"precision": 1.0, "recall": 0.3158, "f1": 0.48, "tp": 6, "fp": 0, "fn": 13},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.5, "recall": 0.2, "f1": 0.2857, "tp": 2, "fp": 2, "fn": 8},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.5, "recall": 0.2857, "f1": 0.3636, "tp": 2, "fp": 2, "fn": 5},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 2, "fn": 3}
+      }
+    },
+    {
+      "modelo": "microsoft/Aion-1.0-Instruct-2.3B",
+      "prompt": "v1_simples",
+      "tempo_seg": 135.6,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.0,
+      "micro_f1": 0.0,
+      "macro_f1": 0.0,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 12},
+        "NOME-REU": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 19},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 10},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 7},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 3}
+      }
+    },
+    {
+      "modelo": "microsoft/Aion-1.0-Instruct-2.3B",
+      "prompt": "v2_json_estrito",
+      "tempo_seg": 135.2,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.0,
+      "micro_f1": 0.0,
+      "macro_f1": 0.0,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 12},
+        "NOME-REU": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 19},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 10},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 7},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 3}
+      }
+    },
+    {
+      "modelo": "microsoft/Aion-1.0-Instruct-2.3B",
+      "prompt": "v3_juridico_detalhado",
+      "tempo_seg": 146.7,
+      "n_decisoes": 12,
+      "taxa_json_valido": 0.0,
+      "micro_f1": 0.0,
+      "macro_f1": 0.0,
+      "por_entidade": {
+        "NUM-PROCESSO": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 12},
+        "NOME-REU": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 19},
+        "PENA-DEFINITIVA-ANOS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 10},
+        "PENA-DEFINITIVA-MESES": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 7},
+        "PENA-DEFINITIVA-DIAS": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "tp": 0, "fp": 0, "fn": 3}
+      }
+    }
+  ]
+}
